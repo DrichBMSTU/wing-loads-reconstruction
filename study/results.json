@@ -1,0 +1,263 @@
+{
+  "unit": "percent of development P95 absolute moment",
+  "development": {
+    "logo": {
+      "Ridge": {
+        "direct": {
+          "rmse": 5.7392,
+          "sd": 1.6754
+        },
+        "engineered": {
+          "rmse": 4.462,
+          "sd": 1.1367
+        },
+        "weighted": {
+          "rmse": 4.5665,
+          "sd": 1.1171
+        }
+      },
+      "CatBoost": {
+        "direct": {
+          "rmse": 2.3103,
+          "sd": 0.6522
+        },
+        "engineered": {
+          "rmse": 2.0598,
+          "sd": 0.5513
+        },
+        "weighted": {
+          "rmse": 2.2443,
+          "sd": 0.5524
+        }
+      },
+      "LightGBM": {
+        "direct": {
+          "rmse": 2.4303,
+          "sd": 0.8349
+        },
+        "engineered": {
+          "rmse": 2.1092,
+          "sd": 0.8015
+        },
+        "weighted": {
+          "rmse": 2.1858,
+          "sd": 0.6353
+        }
+      },
+      "XGBoost": {
+        "direct": {
+          "rmse": 2.4746,
+          "sd": 0.9123
+        },
+        "engineered": {
+          "rmse": 2.1002,
+          "sd": 0.7355
+        },
+        "weighted": {
+          "rmse": 2.5721,
+          "sd": 2.0836
+        }
+      }
+    },
+    "weight_check": {
+      "maneuver_rmse": [
+        7.4485,
+        9.5866
+      ],
+      "rmse": [
+        2.2763,
+        2.4718
+      ],
+      "peak_mae": [
+        10.5093,
+        10.1017
+      ],
+      "max_mae": [
+        8.4579,
+        7.9786
+      ]
+    },
+    "border_check": {
+      "pooled_rmse": [
+        1.8671,
+        1.8462
+      ],
+      "pooled_maneuver_rmse": [
+        4.7257,
+        4.192
+      ],
+      "peak_mae": [
+        7.5365,
+        6.6023
+      ]
+    }
+  },
+  "archive_check": {
+    "alternate_saved_rmse": 1.6405,
+    "standard_borders_rmse": 1.7192
+  },
+  "paired": {
+    "original_units": {
+      "Ridge": {
+        "A": {
+          "rmse": 3.4105,
+          "maneuver_rmse": null,
+          "at_peak": -2.7761,
+          "max_gap": -2.7761
+        },
+        "B": {
+          "rmse": 3.8733,
+          "maneuver_rmse": 5.2455,
+          "at_peak": 2.0706,
+          "max_gap": 11.0078
+        },
+        "C": {
+          "rmse": 3.7546,
+          "maneuver_rmse": null,
+          "at_peak": 2.219,
+          "max_gap": 2.219
+        },
+        "D": {
+          "rmse": 3.4387,
+          "maneuver_rmse": 5.8742,
+          "at_peak": -17.0901,
+          "max_gap": 1.8582
+        }
+      },
+      "CatBoost": {
+        "A": {
+          "rmse": 2.2257,
+          "maneuver_rmse": null,
+          "at_peak": -1.0111,
+          "max_gap": 0.4423
+        },
+        "B": {
+          "rmse": 1.2576,
+          "maneuver_rmse": 2.3736,
+          "at_peak": -8.2766,
+          "max_gap": -8.2766
+        },
+        "C": {
+          "rmse": 2.0654,
+          "maneuver_rmse": null,
+          "at_peak": -0.5342,
+          "max_gap": -0.5342
+        },
+        "D": {
+          "rmse": 1.0917,
+          "maneuver_rmse": 2.2019,
+          "at_peak": -4.9528,
+          "max_gap": -2.4737
+        }
+      }
+    },
+    "dimensionless": {
+      "Ridge": {
+        "A": {
+          "rmse": 3.4105,
+          "maneuver_rmse": null,
+          "at_peak": -2.7761,
+          "max_gap": -2.7761
+        },
+        "B": {
+          "rmse": 3.8733,
+          "maneuver_rmse": 5.2455,
+          "at_peak": 2.0706,
+          "max_gap": 11.0078
+        },
+        "C": {
+          "rmse": 3.7546,
+          "maneuver_rmse": null,
+          "at_peak": 2.219,
+          "max_gap": 2.219
+        },
+        "D": {
+          "rmse": 3.4387,
+          "maneuver_rmse": 5.8742,
+          "at_peak": -17.0901,
+          "max_gap": 1.8582
+        }
+      },
+      "CatBoost": {
+        "A": {
+          "rmse": 2.2276,
+          "maneuver_rmse": null,
+          "at_peak": -2.0303,
+          "max_gap": -0.4726
+        },
+        "B": {
+          "rmse": 1.2551,
+          "maneuver_rmse": 2.3786,
+          "at_peak": -7.1112,
+          "max_gap": -5.9825
+        },
+        "C": {
+          "rmse": 2.0219,
+          "maneuver_rmse": null,
+          "at_peak": -1.3593,
+          "max_gap": -1.3593
+        },
+        "D": {
+          "rmse": 1.0723,
+          "maneuver_rmse": 2.0342,
+          "at_peak": -3.7707,
+          "max_gap": 0.9549
+        }
+      }
+    }
+  },
+  "portable_refit": {
+    "Ridge": {
+      "A": {
+        "rmse": 3.4205,
+        "maneuver_rmse": null,
+        "at_peak": -2.8054,
+        "max_gap": -2.8054
+      },
+      "B": {
+        "rmse": 3.8736,
+        "maneuver_rmse": 5.247,
+        "at_peak": 2.1056,
+        "max_gap": 11.0981
+      },
+      "C": {
+        "rmse": 3.7614,
+        "maneuver_rmse": null,
+        "at_peak": 2.2928,
+        "max_gap": 2.2928
+      },
+      "D": {
+        "rmse": 3.4352,
+        "maneuver_rmse": 5.8756,
+        "at_peak": -17.1419,
+        "max_gap": 1.7634
+      }
+    },
+    "CatBoost": {
+      "A": {
+        "rmse": 1.9179,
+        "maneuver_rmse": null,
+        "at_peak": -2.0535,
+        "max_gap": -0.8973
+      },
+      "B": {
+        "rmse": 1.2806,
+        "maneuver_rmse": 2.5001,
+        "at_peak": -5.5081,
+        "max_gap": -3.7788
+      },
+      "C": {
+        "rmse": 2.003,
+        "maneuver_rmse": null,
+        "at_peak": -3.5868,
+        "max_gap": -3.5868
+      },
+      "D": {
+        "rmse": 1.1325,
+        "maneuver_rmse": 2.4818,
+        "at_peak": -3.5297,
+        "max_gap": -0.7628
+      }
+    }
+  }
+}
