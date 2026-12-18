@@ -26,6 +26,11 @@ def main():
         if action == "compare":
             command.add_argument("--folds", type=int, help="GroupKFold instead of LOGO")
     args = parser.parse_args()
+    if args.action == "demo":
+        print("SYNTHETIC EXAMPLE | RMSE in arbitrary dimensionless units")
+    else:
+        print("LOCAL DATA | RMSE as a fraction of the common moment reference")
+    print("Peak errors are fractions of each group's measured maximum.")
     if args.action == "compare":
         print(compare_models(args.root / "development", folds=args.folds).to_string(index=False))
         return
@@ -33,11 +38,9 @@ def main():
         print(compare_borders(args.root / "development").to_string(index=False))
         return
     if args.action == "demo":
-        print("SYNTHETIC EXAMPLE | Arbitrary dimensionless units")
         train, test = demo_batches()
         methods = ("ridge", "demo")
     else:
-        print("LOCAL HOLDOUT | Errors as fractions of the input moment reference")
         train = assemble(read_records(args.root / "development"))
         test = assemble(read_records(args.root / "holdout"))
         methods = ("ridge", "refined")

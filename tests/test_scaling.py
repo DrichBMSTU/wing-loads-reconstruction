@@ -34,12 +34,14 @@ class ScalingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fit_scales([frame.assign(slat=0)])
 
-    def test_fixed_predictions_only_change_units(self):
+    def test_rescaling_changes_rmse_but_preserves_relative_peak_errors(self):
         y = np.array([3., 9., 7., -4.])
         pred = np.array([4., 7., 8., -3.])
         mask = [False, True, True, False]
         ref = 8.3
         original = score_trace(y, pred, mask)
         scaled = score_trace(y / ref, pred / ref, mask)
-        for key in original:
+        for key in ("rmse", "maneuver_rmse"):
             self.assertAlmostEqual(scaled[key], original[key] / ref)
+        for key in ("at_peak", "max_gap"):
+            self.assertAlmostEqual(scaled[key], original[key])

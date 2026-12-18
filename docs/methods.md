@@ -15,6 +15,7 @@ All reported aircraft errors come from real synchronized flight-test data. We pu
 | Evidence | Source and calculation |
 | --- | --- |
 | Four-model validation | Previously computed out-of-fold summaries across the 24 development groups, divided by the common moment reference |
+| Training weights | Repeated grouped validation fits to calculate relative peak errors for each development group |
 | Primary holdout | Selected CatBoost configuration refitted in original units and checked against archived group scores, plus a new Ridge fit on the same features |
 | Normalization check | Refit both models on scaled channels using the same ordered observations, feature definitions and settings |
 | Portable refit | Run the public pipeline on private, pseudonymized dimensionless arrays |
@@ -27,7 +28,9 @@ Two archived notebooks contained the same visible training code but different sa
 
 A separate recorded result of **1.641%** could not be reproduced with either the selected or the standard border setting. The standard setting gave 1.719%. The alternate run's configuration remains unresolved. Both figures are listed under `archive_check` in [results.json](../study/results.json) for traceability. The holdout was not used to select the model.
 
-## Common reference and averaging
+## Denominators and averaging
+
+### RMSE across a recording
 
 For the development set $D$, define
 
@@ -36,30 +39,40 @@ M_\mathrm{ref}=P_{95}\left(\{|M_i|: i\in D\}\right), \qquad
 m_t=M_t/M_\mathrm{ref}, \qquad e_t=\hat m_t-m_t.
 $$
 
-One fixed, positive scale preserves the sign of the moment and the relative magnitudes across records. It avoids dividing by a local value near zero. The CLI reports fractions of this reference. The tables and figure report $100 e$ or the corresponding absolute or RMS statistic. A value of 1% means 0.01 times the reference moment. The reference is a descriptive scale with no structural-limit interpretation.
+The same positive reference applies to every recording. It preserves the relative magnitudes of different records and avoids division by near-zero samples. A reported RMSE of 1% means 0.01 times this reference. The reference has no structural-limit interpretation.
 
 - **Record RMSE** is $\sqrt{\operatorname{mean}_t e_t^2}$ within a group.
 - **Maneuver RMSE** uses the same formula on samples within eight ticks of any $|n-1|>0.5$, where $n$ denotes normal load factor. Intersecting windows are merged. A group without qualifying samples has a missing maneuver score.
-- **Error at the measured peak** is $\hat m_{t^*}-m_{t^*}$, where $t^*$ is the first occurrence of the largest signed measured moment.
-- **Difference between maxima** is $\max_t\hat m_t-\max_t m_t$. It can be small even if the two peaks occur at different times.
 
-For the holdout, RMSE is computed separately for each eligible group and then averaged. The two peak errors are made absolute before averaging. The sign is retained in the group-level figure. Negative minima, cycle counts and event timing errors would require additional metrics.
+### Peak errors within a recording group
+
+For each group, let $P=\max_t M_t$ be its **measured maximum** and $t_p$ the first sample where $M_t=P$. Use the largest signed measurement. The score requires $P>0$. Only the scoring step uses this group-specific denominator.
+
+$$
+\text{Error at peak (\%)} = 100\,\frac{\hat M_{t_p}-P}{P},
+\qquad
+\text{Gap between maxima (\%)} = 100\,\frac{\max_t\hat M_t-P}{P}.
+$$
+
+The first metric asks how closely the model matched the measurement **at the event**. The second compares the two amplitudes even if they occur at different times. In group A, CatBoost was 0.90% low at the measured peak while its own maximum was 0.39% high. Both percentages use group A's measured maximum.
+
+The CLI returns fractions. The [group summaries](../study/results.json), tables and plots express them as percentages. For each peak metric, divide within each group first, then average the absolute percentages with equal weight. The plot retains the signs. For holdout RMSE, average the individual RMSEs of the eligible groups. Negative minima, cycle counts and timing errors require additional metrics.
 
 ## What changes when the data are scaled?
 
-For a fixed prediction, $\mathrm{RMSE}(M/M_\mathrm{ref}, \hat M/M_\mathrm{ref}) = \mathrm{RMSE}(M,\hat M)/M_\mathrm{ref}$. This identity also holds for the absolute peak metrics. It changes the unit while preserving all relative reductions and the sign of each error.
+For a fixed prediction, $\mathrm{RMSE}(M/M_\mathrm{ref}, \hat M/M_\mathrm{ref}) = \mathrm{RMSE}(M,\hat M)/M_\mathrm{ref}$. Both relative peak errors stay **unchanged** because the same scale cancels from the numerator and denominator.
 
-We separately tested **training again** after dividing the real signals by channel-specific references. See [the conversion procedure](data.md#dimensionless-data-derived-from-real-recordings). All entries in this table are percentages of the same reference moment. Scores are equally weighted over eligible recording groups.
+We separately tested **training again** after dividing the signals by [channel-specific references](data.md#dimensionless-data-derived-from-real-recordings). The RMSE columns give percentages of the development reference. Both mean absolute error (MAE) columns give percentages of each group's measured maximum. Eligible groups have equal weight.
 
 | CatBoost evaluation | Record RMSE | Maneuver RMSE | MAE at peak | MAE of maxima |
 | --- | ---: | ---: | ---: | ---: |
-| Original-unit fit, errors converted afterward | 1.660 | 2.288 | 3.694 | 2.932 |
-| Same settings, scaled inputs and target before fitting | 1.644 | 2.206 | 3.568 | 2.192 |
-| Portable refit on the private export | 1.584 | 2.491 | 3.670 | 2.256 |
+| Original-unit fit, errors converted afterward | 1.660% | 2.288% | 2.550% | 2.003% |
+| Same settings, scaled inputs and target before fitting | 1.644% | 2.206% | 2.556% | 1.545% |
+| Portable refit on the private export | 1.584% | 2.491% | 2.723% | 1.710% |
 
 The first two runs used the same ordering of groups and predictors, the same sample intervals, the original zero replacement for one invalid incidence interval and double precision during feature generation. Both used the same seed and full-precision hyperparameters. Normal load retained its unity reference. The other signals and the target used a single development scale per channel. Absolute temperature was used for the scaled input.
 
-Refitting after scaling changed mean CatBoost RMSE by **−0.96% relative** and mean absolute error at measured peaks by **−3.4% relative**. Ridge gave the same reported scores before and after the paired transformation. Scaling a fixed prediction cannot cause these changes. A fresh tree fit can change numerical split decisions. The paired test does not identify a particular split as the cause.
+Refitting after scaling reduced mean CatBoost RMSE by **0.96%**. The mean absolute relative error at the measured peak rose slightly, from **2.550% to 2.556%**, while the mean absolute gap between maxima fell by **22.9%**. Ridge scores were stable at the reported precision. A fresh tree fit can change numerical split decisions. The paired test does not identify a particular split as the cause.
 
 The portable implementation reads single-precision arrays sorted by pseudonym, moves several lag and rolling columns, uses per-sample differences, masks the invalid interval for training-mean imputation and rounds three CatBoost parameters. These changes were made together. Their individual effects cannot be separated from that run. It is included to document what `python -m wingloads evaluate` measures. Its lower record RMSE coincides with a higher maneuver RMSE. The example code and the measured scores serve different purposes.
 
@@ -96,24 +109,29 @@ Cells give mean group RMSE in percent of the common moment reference. The last c
 
 Across the three tree ensembles, the reduction versus Ridge on the same 47 features was 52.7–53.8%. CatBoost improved by 10.8% relative to its own direct-input baseline. Its lead over the other boosted models was small compared with the fold-to-fold spread. No statistical superiority is claimed.
 
+### Recovering relative peak errors
+
+The original development tables preserved averages in physical units. An average cannot recover the 24 individual ratios, so we repeated the weight experiment on the development partition. We used the original feature definitions, group splits and model settings, computed features within each group and passed the imputed predictors to CatBoost as single-precision arrays. For each held-out group we divided the error by its own measured maximum before averaging. This check did not change model selection or the four-group holdout predictions.
+
 ### Training weights
 
-In a paired three-fold group comparison, 16 of 24 development groups contained maneuvers. Switching from uniform to 30× weights changed mean group RMSE from 2.28% to 2.47% and maneuver RMSE from 7.45% to 9.59%. Peak MAE improved from 10.51% to 10.10%. The broader deterioration favored uniform weights.
+The three-fold repeat reproduced the archived summaries to their reported precision. Sixteen of 24 development groups contained maneuvers. Switching from uniform to 30× weights changed mean group RMSE from 2.28% to 2.47% and maneuver RMSE from 7.45% to 9.59%. The mean absolute error at the measured peak fell from 7.44% to 7.33% of each group's measured maximum, a 1.5% relative reduction. The higher RMSEs favored uniform weights.
 
 ### Split resolution
 
 The original Optuna search used twelve grouped folds and minimized the mean of two **pooled** out-of-fold RMSE values, one for all samples and one for maneuver samples. Longer groups therefore contributed more to that objective. The selected candidate was also compared with the same model using standard feature borders.
 
-| Metric | Standard borders | Refined borders |
+| Original selection (`border_check`) | Standard borders | Refined borders |
 | --- | ---: | ---: |
 | Pooled full-record RMSE | 1.87% | 1.85% |
 | Pooled maneuver RMSE | 4.73% | 4.19% |
-| Mean absolute error at measured peaks | 7.54% | 6.60% |
+
+The archived split comparison reports the two RMSEs used for selection. It did not preserve the individual peak errors needed to calculate percentages of each group's measured maximum.
 
 The refined model allocates 512 candidate borders to each of two inputs, normal load and weight × normal load, using `UniformAndQuantiles`. Other channels keep CatBoost defaults. The paired runs used 1,100 iterations, depth 6, seed 42, learning rate 0.14390351695792195, L2 regularization 5.117785049296641 and random strength 1.187453451099675. The portable comparison in [models.py](../wingloads/models.py) uses six decimal places for these three continuous parameters and does not repeat the search.
 
 ## Limits of the evidence
 
-Gradient boosting is a strong candidate for reconstructing the full time history within the tested conditions. The selected CatBoost configuration reached a mean holdout RMSE of 1.66% of the reference moment, yet its largest shortfall at a measured peak reached 8.28%. Only two of four groups contributed to maneuver RMSE. Correlated observations within these groups cannot substitute for independent test flights.
+The selected CatBoost configuration reached a mean holdout RMSE of 1.66% of the development reference. At the measured peak it underestimated the moment in all four groups. The largest shortfall was **5.49% of group B's measured maximum**. Only two groups contributed to maneuver RMSE. Correlated observations within these groups cannot substitute for independent test flights.
 
 Useful follow-up work would include checking timing alignment and transducer uncertainty, stratifying by flight condition, collecting independent high-load events, testing negative extrema and measuring event-local time offsets. The results do not establish conservative predictions or suitability for aircraft operation or certification.

@@ -16,14 +16,25 @@ class MetricTests(unittest.TestCase):
         result = score_trace([1, 4, 4, 2], [1, 2, 4, 3], [0, 1, 0, 0])
         self.assertAlmostEqual(result["rmse"], np.sqrt(5 / 4))
         self.assertEqual(result["maneuver_rmse"], 2)
-        self.assertEqual(result["at_peak"], -2)
+        self.assertEqual(result["at_peak"], -0.5)
         self.assertEqual(result["max_gap"], 0)
 
+    def test_signed_measured_maximum_is_denominator_for_both_errors(self):
+        result = score_trace([-9, 4, 2], [-9, 3, 6], [0, 0, 0])
+        self.assertEqual(result["at_peak"], -0.25)
+        self.assertEqual(result["max_gap"], 0.5)
+
+    def test_nonpositive_measured_maximum(self):
+        for peak in (0, -1):
+            with self.subTest(peak=peak), self.assertRaisesRegex(ValueError, "positive measured"):
+                score_trace([-3, peak], [-1, 2], [0, 1])
+
     def test_macro_average_and_missing_coverage(self):
-        rows = [score_trace([2], [1], [0]), score_trace([2, 2, 2], [5, 5, 5], [1, 1, 0])]
+        rows = [score_trace([2], [1], [0]), score_trace([4, 4, 4], [7, 7, 7], [1, 1, 0])]
         summary = summarize(pd.DataFrame(rows))
         self.assertEqual(summary.rmse, 2)
-        self.assertEqual(summary.peak_mae, 2)
+        self.assertEqual(summary.peak_mae, (1 / 2 + 3 / 4) / 2)
+        self.assertEqual(summary.max_mae, (1 / 2 + 3 / 4) / 2)
         self.assertEqual(summary.maneuver_groups, 1)
         self.assertEqual(summary.maneuver_rmse, 3)
         self.assertTrue(np.isnan(rows[0]["maneuver_rmse"]))

@@ -39,7 +39,7 @@ Use a uniform sampling grid and align channels before building features. The opt
 | `aileron_l`, `aileron_r`, `spoiler_r` | Left and right aileron and right spoiler deflections |
 | `elevator_l`, `elevator_r`, `rudder`, `roll_command` | Elevator, rudder and pilot roll inputs |
 
-The target and normal load must be finite. Mark isolated missing values of other predictors with `NaN`. The pipeline fits a mean imputer on the training groups. Infinite values are rejected.
+The target and normal load must be finite. Each group needs a positive measured maximum for relative peak scoring. Mark isolated missing values of other predictors with `NaN`. The pipeline fits a mean imputer on the training groups. Infinite values are rejected.
 
 ## Dimensionless data derived from real recordings
 
@@ -54,7 +54,7 @@ development_scaled = [nondimensionalize(frame, refs) for frame in development_fr
 holdout_scaled = [nondimensionalize(frame, refs) for frame in holdout_frames]
 ```
 
-An independent check against the private export matched all 27 channel references and every stored value after conversion to the export precision. These operations apply to the portable dataset. For the primary analysis only the **reported errors** are rescaled after the original-unit fit.
+An independent check against the private export matched all 27 channel references and every stored value after conversion to the export precision. These operations apply to the portable dataset. For the primary analysis we fit in original units and calculate the percentages after prediction.
 
 ## Private preparation for the portable implementation
 
@@ -64,7 +64,7 @@ An independent check against the private export matched all 27 channel reference
 4. Freeze the group split. For each channel except normal load, divide by the development-set 95th percentile of its absolute values. Use the maximum absolute development value if that percentile is zero. Keep the existing dimensionless normal load factor for event detection. No per-flight rescaling or clipping is applied. Values above one are expected.
 5. Assign unrelated group codes, remove absolute time and write dimensionless arrays locally. The private preparation step is specific to the source files and is excluded from this repository.
 
-Normalizing the target with one development reference preserves the relative magnitudes of different flights. Using each flight's own maximum would require knowing its response before inference and would distort the peak comparison.
+One development reference preserves the relative magnitudes of different recordings during training. Each group's measured maximum enters **only after prediction**, as the denominator of its two peak errors. Dividing measurements and predictions by the same positive constant leaves these ratios unchanged.
 
 ## Commands
 
@@ -74,7 +74,7 @@ From the checkout, replace the example path with a compatible local directory.
 python -m wingloads evaluate ../local-dataset
 ```
 
-This fits Ridge and CatBoost using the portable implementation. Its output corresponds to the **portable refit** row in the [comparison of runs](methods.md#what-changes-when-the-data-are-scaled). Multiply its mean group errors by 100 to express them as percentages of the reference. The optional experiments below use only the development directory.
+This fits Ridge and CatBoost using the portable implementation. Its output corresponds to the **portable refit** row in the [comparison of runs](methods.md#what-changes-when-the-data-are-scaled). Multiply error fractions by 100 for percentages. RMSE uses the development reference. Both `peak_mae` and `max_mae` average absolute errors after division by each group's measured maximum. The optional experiments below use only the development directory.
 
 ```bash
 python -m pip install -e ".[benchmark]"
