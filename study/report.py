@@ -29,7 +29,7 @@ def average_errors(records):
 
 
 def holdout_table(data):
-    """Primary analysis with original physical-unit fits, reported on a common scale."""
+    """Original-unit fits. Normalize peak errors within groups before averaging."""
     return pd.DataFrame({
         model: average_errors(records)
         for model, records in data["paired"]["original_units"].items()
@@ -37,7 +37,7 @@ def holdout_table(data):
 
 
 def refit_table(data, model="CatBoost"):
-    """Different training runs on the same groups. All results share the same unit."""
+    """Each column uses the same denominator convention across training runs."""
     return pd.DataFrame({
         "Original units": average_errors(data["paired"]["original_units"][model]),
         "Scaled before fitting": average_errors(data["paired"]["dimensionless"][model]),
@@ -60,8 +60,6 @@ def holdout_plot(data):
     fig.subplots_adjust(left=.117, right=.95, top=.69, bottom=.158, wspace=.28)
     fig.text(.028, .925, "Wing bending moment from real flight-test data",
              fontsize=18, color=INK, weight="bold")
-    fig.text(.029, .859, "Dimensionless errors in % of the development-set 95th percentile of absolute moment",
-             size=11.4, color=SLATE)
     for ax in axes:
         ax.set(ylim=(3.47, -.55), yticks=np.arange(4))
         ax.tick_params(length=0, pad=9, labelsize=10.5)
@@ -72,7 +70,9 @@ def holdout_plot(data):
         ax.axvline(0, color="#93a5b1", linewidth=1.1)
 
     left, right = axes
-    left.text(0, 1.16, "Mean group RMSE", size=14, weight="bold", color=INK, transform=left.transAxes)
+    left.text(0, 1.285, "Mean group RMSE", size=14, weight="bold", color=INK, transform=left.transAxes)
+    left.text(0, 1.16, "As a percentage of the development reference", size=10.5,
+              color=SLATE, transform=left.transAxes)
     left.text(0, 1.038, "24 development groups  ·  47 predictors", size=10.5,
               color=SLATE, transform=left.transAxes)
     left.set(xlim=(0, 5.3), xticks=range(6))
@@ -82,9 +82,11 @@ def holdout_plot(data):
         left.barh(i, value, height=.42, color=color, zorder=2)
         left.text(value+.09, i, f"{value:.2f}", va="center", color=color, size=11, weight="bold")
 
-    right.text(0, 1.16, "CatBoost on four held-out groups", size=14, weight="bold",
+    right.text(0, 1.285, "CatBoost on four held-out groups", size=14, weight="bold",
                color=INK, transform=right.transAxes)
-    right.set(xlim=(-9.3, 1.4), xticks=[-8, -6, -4, -2, 0])
+    right.text(0, 1.16, "As a percentage of each group's measured maximum", size=10.5,
+               color=SLATE, transform=right.transAxes)
+    right.set(xlim=(-6.15, 1.0), xticks=np.arange(-6, 2))
     right.set_yticklabels(cat.index, color=INK, weight="bold")
     for i, (a, b) in enumerate(zip(cat.at_peak, cat.max_gap)):
         right.plot([a, b], [i, i], color="#b4c6cf", linewidth=2.2, zorder=2)
@@ -94,7 +96,8 @@ def holdout_plot(data):
         for x, color, dy in [(a, COPPER, 12), (b, INK, -13)]:
             right.annotate(f"{x:+.2f}".replace("-", "−"), (x, i), xytext=(0, dy),
                            textcoords="offset points", ha="center", va="center",
-                           fontsize=10, color=color, weight="bold")
+                           fontsize=10, color=color, weight="bold",
+                           bbox=dict(facecolor="white", edgecolor="none", pad=.5))
     keys = [
         Line2D([], [], marker="D", color=COPPER, markersize=6.5, linestyle="", label="At measured peak"),
         Line2D([], [], marker="o", markerfacecolor="white", markeredgewidth=1.7,
@@ -103,13 +106,15 @@ def holdout_plot(data):
     right.legend(handles=keys, loc="lower left", bbox_to_anchor=(-.01, 1.015), ncol=2,
                  frameon=False, handlelength=1, columnspacing=1.4, handletextpad=.45,
                  borderaxespad=0, labelcolor=INK, fontsize=10.5)
-    fig.text(.029, .032, "A–D are anonymous group labels. Negative peak errors indicate underestimation.",
-             size=10, color=SLATE)
+    fig.text(.029, .032, "RMSE uses the 95th percentile of absolute moment in the development set. "
+             "Negative peak errors indicate underestimation.", size=10, color=SLATE)
     return fig
 
 
 if __name__ == "__main__":
     data = load()
+    print("RMSE in", data["units"]["rmse"])
+    print("Peak errors in", data["units"]["peak"])
     print(development_table(data).round(3).to_string())
     print(holdout_table(data).round(2).to_string())
     print(refit_table(data).round(2).to_string())

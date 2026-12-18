@@ -11,7 +11,11 @@ def rmse(errors: np.ndarray) -> float:
 
 
 def score_trace(y, pred, maneuver) -> dict[str, float]:
-    """All errors are in fractions of the common moment reference."""
+    """Keep RMSE in input units and divide signed peak errors by this group's maximum.
+
+    The denominator is the largest signed measurement and must be positive.
+    Multiply the peak fractions by 100 for percentages.
+    """
     y = np.asarray(y, dtype=float)
     pred = np.asarray(pred, dtype=float)
     maneuver = np.asarray(maneuver, dtype=bool)
@@ -21,11 +25,14 @@ def score_trace(y, pred, maneuver) -> dict[str, float]:
         raise ValueError("Non-finite reference or prediction")
     error = pred - y
     peak = np.argmax(y)  # First occurrence of the largest signed measured moment.
+    measured_max = y[peak]
+    if measured_max <= 0:
+        raise ValueError("Relative peak errors require a positive measured maximum")
     return {
         "rmse": rmse(error),
         "maneuver_rmse": rmse(error[maneuver]),
-        "at_peak": float(error[peak]),
-        "max_gap": float(pred.max() - y[peak]),
+        "at_peak": float(error[peak] / measured_max),
+        "max_gap": float((pred.max() - measured_max) / measured_max),
     }
 
 
@@ -40,7 +47,7 @@ def score_groups(batch: Batch, pred: np.ndarray) -> pd.DataFrame:
 
 
 def summarize(scores: pd.DataFrame) -> pd.Series:
-    """Absolute peak errors prevent overestimates from canceling underestimates."""
+    """Average absolute peak fractions across groups so opposite signs cannot cancel."""
     return pd.Series({
         "groups": len(scores),
         "maneuver_groups": scores.maneuver_rmse.count(),

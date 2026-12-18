@@ -2,11 +2,11 @@
 
 **How much does gradient boosting improve load reconstruction, and does it capture the peaks?** This study estimates bending moment at one left-wing section of a medium-haul, single-aisle passenger aircraft. Each estimate uses the aircraft state, control positions and their history up to that sample.
 
-**The evidence comes from real flight tests.** About 1.27 million measured samples span 28 recording groups. All flight-test errors shown here are dimensionless. They are percentages of a common reference moment derived from the 24 development groups. The recordings remain private.
+**The evidence comes from real flight tests.** About 1.27 million measured samples span 28 recording groups. We use 24 groups for development and hold out four for testing. The recordings remain private.
 
 [Case study](case_study.ipynb) · [Evaluation method](docs/methods.md) · [Scaling and data](docs/data.md) · [Python implementation](wingloads/)
 
-![All three boosted tree models roughly halve mean group RMSE relative to Ridge. The selected CatBoost model underestimates the moment at all four measured peaks.](study/holdout.png)
+![Boosted trees roughly halve mean group RMSE relative to Ridge. CatBoost errors at the measured peaks in groups A–D are −0.90%, −5.49%, −0.45% and −3.37% of each group's measured maximum.](study/holdout.png)
 
 ## Where boosting helps
 
@@ -19,24 +19,27 @@ In leave-one-group-out validation, **CatBoost, XGBoost and LightGBM reduced mean
 | XGBoost | 2.47% | 2.10% | 52.9% |
 | LightGBM | 2.43% | 2.11% | 52.7% |
 
-The engineered inputs include weight × normal load, pressure × control deflection, backward differences and trailing statistics. Switching feature sets lowered CatBoost's validation RMSE by 10.8%. In a separate grouped check, increasing training weights in maneuver windows reduced peak MAE by 3.9% but increased maneuver RMSE by 28.7%. The final model kept uniform weights.
+The engineered inputs include weight × normal load, pressure × control deflection, backward differences and trailing statistics. Switching feature sets lowered CatBoost's validation RMSE by 10.8%. In a separate grouped check, increasing training weights in maneuver windows reduced mean absolute relative error at the measured peak by 1.5% but increased maneuver RMSE by 28.7%. The final model kept uniform weights.
 
 ## Where peak loads need separate checks
 
-On four reserved groups, the selected CatBoost configuration reduced full-record RMSE by **54.1%** versus a Ridge baseline fitted on the same inputs. Its estimate at the measured peak was low in all four groups. In group A, its own maximum exceeded the measured maximum by 0.44% of the reference moment, yet at the measured peak it fell short by 1.01%.
+On the four held-out groups, CatBoost reduced mean full-record RMSE by **54.1%** versus Ridge on the same inputs. At the instant of the measured peak, CatBoost underestimated the moment in every group. The shortfall averaged **2.55%** of each group's measured maximum and reached **5.49%** in group B.
+
+Timing matters. In group A, CatBoost's highest prediction exceeded the measured maximum by 0.39%. At the instant the measured moment peaked, the prediction was 0.90% too low.
 
 | Equal-group mean | Ridge | CatBoost | Eligible groups |
 | --- | ---: | ---: | ---: |
 | Full-record RMSE | 3.62% | 1.66% | 4 |
 | Maneuver-window RMSE | 5.56% | 2.29% | 2 |
-| Absolute error at the measured peak | 6.04% | 3.69% | 4 |
-| Absolute difference between maxima | 4.47% | 2.93% | 4 |
+| Absolute error at the measured peak | 4.33% | 2.55% | 4 |
+| Absolute difference between maxima | 3.22% | 2.00% | 4 |
 
-These results support gradient boosting for **retrospective reconstruction within the conditions studied**. Peak underestimation reached 8.28% of the reference moment. Only two groups contained qualifying maneuvers. Independent high-load events, timing checks and uncertainty estimates are needed before relying on predicted extremes. No operational or certification use is established.
+These results support gradient boosting for **retrospective reconstruction within the conditions studied**. Only two groups contained qualifying maneuvers. Independent high-load events, timing checks and uncertainty estimates are needed before relying on predicted extremes. No operational or certification use is established.
 
 ## What the percentages mean
 
-The reference is the 95th percentile of the **absolute measured moment** across development samples. Every flight uses the same denominator. A 1.66% RMSE means 0.0166 times that reference. It is neither a pointwise percentage error nor a measure of proximity to a structural limit.
+- **Peak errors** use each group's own measured maximum. At the first sample where the measured moment reaches that maximum, we compute `100 × (prediction − measured maximum) / measured maximum`. To compare the two maxima, we substitute the highest prediction. The table averages the absolute percentages across groups.
+- **RMSE** uses one common reference, the 95th percentile of the absolute measured moment across development samples. A 1.66% RMSE means 0.0166 times that reference. Neither measure indicates proximity to a structural limit.
 
 The headline results express the original-unit fits in dimensionless form. The selected CatBoost run was reproduced from its recorded settings. A separate experiment scaled the actual channels **before retraining**. Its mean CatBoost RMSE was 1.64%. [Methods and paired runs](docs/methods.md) explain the distinction and the separate portable implementation.
 
