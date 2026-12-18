@@ -15,7 +15,7 @@ All reported aircraft errors come from real synchronized flight-test data. We pu
 | Evidence | Source and calculation |
 | --- | --- |
 | Four-model validation | Previously computed out-of-fold summaries across the 24 development groups, divided by the common moment reference |
-| Training weights | Repeated grouped validation fits to calculate relative peak errors for each development group |
+| Training weights and split resolution | Repeated grouped validation fits to calculate relative peak errors for each development group |
 | Primary holdout | Selected CatBoost configuration refitted in original units and checked against archived group scores, plus a new Ridge fit on the same features |
 | Normalization check | Refit both models on scaled channels using the same ordered observations, feature definitions and settings |
 | Portable refit | Run the public pipeline on private, pseudonymized dimensionless arrays |
@@ -111,7 +111,7 @@ Across the three tree ensembles, the reduction versus Ridge on the same 47 featu
 
 ### Recovering relative peak errors
 
-The original development tables preserved averages in physical units. An average cannot recover the 24 individual ratios, so we repeated the weight experiment on the development partition. We used the original feature definitions, group splits and model settings, computed features within each group and passed the imputed predictors to CatBoost as single-precision arrays. For each held-out group we divided the error by its own measured maximum before averaging. This check did not change model selection or the four-group holdout predictions.
+The original development tables preserved averages in physical units. An average cannot recover the 24 individual ratios, so we repeated the weight and border experiments on the development partition. We used the original feature definitions, group splits and model settings, computed features within each group and passed the imputed predictors to CatBoost as single-precision arrays. For each validation group we divided the error by its own measured maximum before averaging. These checks did not change model selection or the four-group holdout predictions.
 
 ### Training weights
 
@@ -126,7 +126,13 @@ The original Optuna search used twelve grouped folds and minimized the mean of t
 | Pooled full-record RMSE | 1.87% | 1.85% |
 | Pooled maneuver RMSE | 4.73% | 4.19% |
 
-The archived split comparison reports the two RMSEs used for selection. It did not preserve the individual peak errors needed to calculate percentages of each group's measured maximum.
+The repeat gave slightly different pooled RMSEs. We report its peak errors alongside the RMSEs from that same run. The available summaries do not establish the cause of the small differences. The refined borders reduced mean absolute relative error at the measured peak by 12.1% in this repeat.
+
+| Repeated validation (`border_refit`) | Standard borders | Refined borders |
+| --- | ---: | ---: |
+| Pooled full-record RMSE | 1.86% | 1.84% |
+| Pooled maneuver RMSE | 4.75% | 4.24% |
+| Mean absolute error at peak, relative to each group's measured maximum | 5.50% | 4.84% |
 
 The refined model allocates 512 candidate borders to each of two inputs, normal load and weight × normal load, using `UniformAndQuantiles`. Other channels keep CatBoost defaults. The paired runs used 1,100 iterations, depth 6, seed 42, learning rate 0.14390351695792195, L2 regularization 5.117785049296641 and random strength 1.187453451099675. The portable comparison in [models.py](../wingloads/models.py) uses six decimal places for these three continuous parameters and does not repeat the search.
 
