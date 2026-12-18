@@ -89,6 +89,20 @@
         4.7257,
         4.192
       ]
+    },
+    "border_refit": {
+      "pooled_rmse": [
+        1.8574,
+        1.843
+      ],
+      "pooled_maneuver_rmse": [
+        4.7549,
+        4.2449
+      ],
+      "peak_mae": [
+        5.5025,
+        4.8355
+      ]
     }
   },
   "archive_check": {

@@ -15,6 +15,9 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(round(100 * (1 - weighted / base), 1), 1.5)
         self.assertNotIn("peak_mae", dev["border_check"])
         self.assertEqual(dev["border_check"]["pooled_rmse"], [1.8671, 1.8462])
+        self.assertEqual(dev["border_refit"]["pooled_rmse"], [1.8574, 1.843])
+        standard, refined = dev["border_refit"]["peak_mae"]
+        self.assertEqual(round(100 * (1 - refined / standard), 1), 12.1)
 
     def test_group_coverage_and_direction(self):
         frames = {name: pd.DataFrame.from_dict(records, orient="index")
